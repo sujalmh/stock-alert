@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  watchlist    WatchlistItem[]
+  alerts       Alert[]
+  notifications NotificationLog[]
+}
+
+model WatchlistItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  symbol    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([symbol])
+  @@unique([userId, symbol])
+}
+
+
+
+model Alert {
+  id              Int        @id @default(autoincrement())
+  userId          Int
+  symbol          String
+  type            String     @default("price")
+  operator        String
+  threshold       Decimal
+  repeat          Boolean    @default(true)
+  active          Boolean    @default(true)
+  lastTriggeredAt DateTime?
+  createdAt       DateTime   @default(now())
+
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications   NotificationLog[]
+
+  @@index([userId])
+  @@index([symbol])
+}
+
+model NotificationLog {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  alertId         Int
+  symbol          String
+  priceAtTrigger  Decimal
+  sentAt          DateTime @default(now())
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alert           Alert    @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([alertId])
+}
